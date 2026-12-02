@@ -76,8 +76,8 @@ SETTINGS_FILE="/data/claude/settings.json"
 if [[ ! -f "${SETTINGS_FILE}" ]]; then
     cat > "${SETTINGS_FILE}" <<EOF
 {
-  "defaultMode": "${permission_mode}",
   "permissions": {
+    "defaultMode": "${permission_mode}",
     "allow": [
       "Read",
       "Edit",
@@ -96,7 +96,27 @@ if [[ ! -f "${SETTINGS_FILE}" ]]; then
   }
 }
 EOF
+    # Auto mode shows a one-time notice on first launch. A headless launch
+    # (iOS Shortcut, cron) has nobody to dismiss it, so skip it up front.
+    if [[ "${permission_mode}" == "auto" ]]; then
+        tmp=$(mktemp)
+        jq '.skipAutoPermissionPrompt = true' "${SETTINGS_FILE}" > "${tmp}" \
+            && mv "${tmp}" "${SETTINGS_FILE}"
+    fi
     bashio::log.info "Default Claude settings.json staged"
+fi
+
+# ------------------------------------------------------------------------------
+# Add-on versions before 0.1.12 staged the mode as a top-level "defaultMode".
+# Claude Code only reads permissions.defaultMode, so that key was silently
+# ignored and sessions started in Manual mode. Move it to the right place,
+# without overriding a permissions.defaultMode that is already set.
+# ------------------------------------------------------------------------------
+if jq -e 'has("defaultMode")' "${SETTINGS_FILE}" >/dev/null 2>&1; then
+    tmp=$(mktemp)
+    jq '(.permissions.defaultMode //= .defaultMode) | del(.defaultMode)' \
+        "${SETTINGS_FILE}" > "${tmp}" && mv "${tmp}" "${SETTINGS_FILE}"
+    bashio::log.info "Moved top-level defaultMode to permissions.defaultMode"
 fi
 
 # ------------------------------------------------------------------------------

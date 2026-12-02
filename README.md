@@ -47,7 +47,7 @@ new Remote Control session appears in the Claude app within a few seconds. You
 can also attach interactively from a regular SSH login with `tmux attach -t
 claude` (detach with `Ctrl-b d`). Don't add `--dangerously-skip-permissions`
 or `--permission-mode …` to a headless launch — set the permission posture via
-`claude.permission_mode` / `defaultMode` in `/data/claude/settings.json`
+`claude.permission_mode` / `permissions.defaultMode` in `/data/claude/settings.json`
 instead (see [`DOCS.md`](./claude_code/DOCS.md)).
 
 See [`claude_code/DOCS.md`](./claude_code/DOCS.md) for full setup instructions.

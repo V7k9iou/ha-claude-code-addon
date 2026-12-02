@@ -51,7 +51,7 @@ log_level: info
 | `ssh.port` | port | SSH server port (default: 22222). |
 | `claude.anthropic_api_key` | password | Direct API key (`sk-ant-...`). Use this **or** `oauth_token`. |
 | `claude.oauth_token` | password | Long-lived OAuth token from `claude setup-token` on a desktop with browser access. Use if you have a Pro/Max subscription. |
-| `claude.permission_mode` | enum | Permission posture for Claude Code: `default`, `acceptEdits`, `plan`, `bypassPermissions`. Default: `acceptEdits`. Only takes effect on a fresh install (or a reinstall with a wiped `/data`) — see "Changing the permission mode later" below. |
+| `claude.permission_mode` | enum | Permission posture for Claude Code: `default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`. Default: `acceptEdits`. Only takes effect on a fresh install (or a reinstall with a wiped `/data`) — see "Changing the permission mode later" below. |
 | `claude.model` | string | Model for Claude Code: an alias (`opus` / `sonnet` / `haiku`) or a full model ID. Default: `opus`. Leave empty for Claude Code's own default. Unlike `permission_mode`, this is re-applied on every start — see "Model and effort" below. |
 | `claude.effort` | enum | Reasoning effort level: `default`, `low`, `medium`, `high`, `xhigh`. `default` leaves the env var unset so Claude Code picks. Re-applied on every start. |
 | `log_level` | enum | Add-on log verbosity: `trace`, `debug`, `info`, `notice`, `warning`, `error`, `fatal`. |
@@ -65,6 +65,10 @@ For an SSH-into-container workflow where you trust the operator:
 - **`acceptEdits`** — auto-accepts file edits but still prompts for Bash
   commands outside the staged `allow` list. **This is the add-on's default**:
   a reasonable middle ground for a single trusted operator.
+- **`auto`** — no routine prompts; a safety classifier reviews each action
+  and blocks risky ones instead of asking. Works for headless launches: the
+  add-on sets `skipAutoPermissionPrompt` so the one-time auto-mode notice
+  can't stall a session nobody is watching.
 - **`bypassPermissions`** — no prompts at all. Convenient when you're
   babysitting the session; rough if you step away, given this container's rw
   access to `/homeassistant` and the Supervisor `manager` API.
@@ -80,11 +84,24 @@ exist (so it never clobbers a settings file you've customised). That means:
   start.
 - **Existing install** — `/data/claude/settings.json` already exists, so
   changing the Configuration-tab option does nothing. Edit the file directly:
-  set `"defaultMode"` to `"default"` / `"acceptEdits"` / `"bypassPermissions"`,
-  then restart the add-on (or `tmux kill-session -t claude` and relaunch) so a
+  set `permissions.defaultMode` (inside the `"permissions"` object, not at
+  the top level) to `"default"` / `"acceptEdits"` / `"auto"` /
+  `"bypassPermissions"`, then restart the add-on (or `tmux kill-session -t claude` and relaunch) so a
   new session picks it up. The file is under `/data`, so the edit survives
   add-on updates. You can also pre-bless recurring actions by adding patterns
   to the `permissions.allow` list there instead of loosening the mode.
+
+Two traps that make a session silently start in Manual mode:
+
+- **Wrong key.** Add-on versions before 0.1.12 staged the mode as a
+  top-level `"defaultMode"`, which Claude Code ignores. Since 0.1.12 the
+  add-on moves it into `permissions.defaultMode` at start.
+- **Project settings.** A session launched from `/data/home` also reads
+  `/data/home/.claude/settings.json` as *project* settings. That was the user
+  settings file before 0.1.4, so it may still hold an old
+  `permissions.defaultMode`. Claude Code refuses `auto` and
+  `bypassPermissions` from project settings and falls back to Manual, even if
+  `/data/claude/settings.json` says otherwise. Remove the key from there.
 
 ### Model and effort
 
@@ -234,7 +251,7 @@ Detach again with `Ctrl-b d` — the session keeps running.
 
 > ⚠️ **Don't use Bypass Permissions mode with a headless launch.** Whether you
 > set it via `--dangerously-skip-permissions` on the command line *or* via
-> `permission_mode: bypassPermissions` / `"defaultMode": "bypassPermissions"`
+> `permission_mode: bypassPermissions` / `permissions.defaultMode: "bypassPermissions"`
 > in settings, Claude Code shows a blocking "WARNING: Claude Code running in
 > Bypass Permissions mode" confirmation on **every** fresh session, with
 > "No, exit" preselected. A headless `--rc` launch has no one at the terminal
@@ -242,8 +259,9 @@ Detach again with `Ctrl-b d` — the session keeps running.
 > Control, and never appears in the Claude mobile app. (If you ever see "the
 > shortcut runs but no session shows up," `tmux attach -t claude` and you'll
 > find it sitting on this dialog.) For a headless launch, use `default`,
-> `acceptEdits`, or `plan` — set via the `claude.permission_mode` option or
-> `"defaultMode"` in settings; those don't pop a launch-time dialog. To cut
+> `acceptEdits`, `plan`, or `auto` — set via the `claude.permission_mode`
+> option or `permissions.defaultMode` in settings; those don't pop a
+> launch-time dialog (for `auto`, with `skipAutoPermissionPrompt` set). To cut
 > down on prompts in `acceptEdits`/`default` without going to bypass, add the
 > command patterns you keep approving to the `permissions.allow` list in
 > settings.
