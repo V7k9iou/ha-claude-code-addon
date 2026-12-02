@@ -45,6 +45,13 @@ apparmor: false
 # Backups: stop the SSH session during backup to ensure consistency
 backup: cold
 
+# Keep re-downloadable package caches out of backups. They rebuild on demand
+# and otherwise make up most of the backup (pip + npm grew past 500 MB).
+# Patterns are relative to /data (HOME is /data/home).
+backup_exclude:
+  - "home/.cache/*"
+  - "home/.npm/*"
+
 # Watchdog hits the SSH port to make sure sshd is alive
 watchdog: "tcp://[HOST]:[PORT:22222]"
 
