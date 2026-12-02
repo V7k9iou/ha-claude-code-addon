@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.12 — smaller backups, working permission mode
+
+- **Backups:** the add-on's pip and npm download caches are now left out of
+  Home Assistant backups (`backup_exclude`). They had grown past 500 MB,
+  about half of every full backup, and the oversized uploads to offsite
+  storage (Backblaze B2) were intermittently timing out. The caches rebuild
+  on demand.
+- **Permission mode:** `claude.permission_mode` never took effect. The add-on
+  wrote it to a top-level `defaultMode` key in `settings.json`, which Claude
+  Code ignores, so sessions always started in Manual mode. It is now staged
+  under `permissions.defaultMode`, and on start an existing top-level key is
+  moved there (an existing `permissions.defaultMode` is left alone).
+- `auto` is now an accepted `permission_mode`. Staging it also sets
+  `skipAutoPermissionPrompt`, so the one-time auto-mode notice can't stall a
+  headless (iOS Shortcut) launch.
+- Docs: corrected the settings key. Noted that a leftover
+  `permissions.defaultMode` in `/data/home/.claude/settings.json` (read as
+  project settings when launched from `/data/home`) forces Manual mode for
+  `auto` and `bypassPermissions`.
+
 ## 0.1.11 — update Claude Code to 2.1.322
 
 - Bump the Claude Code pin from `2.1.280` to `2.1.322`, the current `latest`
