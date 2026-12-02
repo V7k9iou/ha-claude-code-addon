@@ -72,7 +72,7 @@ schema:
   claude:
     anthropic_api_key: password?
     oauth_token: password?
-    permission_mode: list(default|acceptEdits|plan|bypassPermissions)?
+    permission_mode: list(default|acceptEdits|plan|auto|bypassPermissions)?
     model: str?
     effort: list(default|low|medium|high|xhigh)?
   log_level: list(trace|debug|info|notice|warning|error|fatal)?
