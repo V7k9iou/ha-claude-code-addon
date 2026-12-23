@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.13 — update Claude Code to 2.1.356, default to Opus 5.6
+
+- Bump the Claude Code pin from `2.1.322` to `2.1.356`, the current `latest`
+  on npm (`stable` is `2.1.352`).
+- The default model is now Opus 5.6. `claude.model` still defaults to the
+  `opus` alias, which this Claude Code version resolves to `claude-opus-5-6`.
+- `claude.effort` stays at `default`, which means medium on Opus 5.6. Any
+  other value overrides `/effort`, so you can't change effort in a session.
+- **Existing installs keep their stored options.** If yours name a specific
+  model or effort level, set `model` to `opus` and `effort` to `default` in
+  the Configuration tab and restart the add-on.
+- Upstream breaking change: with `CLAUDE_CONFIG_DIR` set, as it is here,
+  Claude Code no longer loads user-level instructions from `~/.claude`. Put
+  them in `/data/claude/CLAUDE.md` and `/data/claude/rules/` instead.
+  `/data/home/.claude/rules/` still loads as project rules when Claude is
+  launched from `/data/home`.
+
 ## 0.1.12 — smaller backups, working permission mode
 
 - **Backups:** the add-on's pip and npm download caches are now left out of
