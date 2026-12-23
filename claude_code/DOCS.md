@@ -53,7 +53,7 @@ log_level: info
 | `claude.oauth_token` | password | Long-lived OAuth token from `claude setup-token` on a desktop with browser access. Use if you have a Pro/Max subscription. |
 | `claude.permission_mode` | enum | Permission posture for Claude Code: `default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`. Default: `acceptEdits`. Only takes effect on a fresh install (or a reinstall with a wiped `/data`) — see "Changing the permission mode later" below. |
 | `claude.model` | string | Model for Claude Code: an alias (`opus` / `sonnet` / `haiku`) or a full model ID. Default: `opus`. Leave empty for Claude Code's own default. Unlike `permission_mode`, this is re-applied on every start — see "Model and effort" below. |
-| `claude.effort` | enum | Reasoning effort level: `default`, `low`, `medium`, `high`, `xhigh`. `default` leaves the env var unset so Claude Code picks. Re-applied on every start. |
+| `claude.effort` | enum | Reasoning effort level: `default`, `low`, `medium`, `high`, `xhigh`. `default` leaves the env var unset so Claude Code picks (medium on Opus 5.6) and `/effort` works. Re-applied on every start. |
 | `log_level` | enum | Add-on log verbosity: `trace`, `debug`, `info`, `notice`, `warning`, `error`, `fatal`. |
 
 ### Recommended permission modes
@@ -125,6 +125,11 @@ and how hard it thinks, without hand-editing anything on the box:
   4.7's one-time "launch effort" pin (xhigh on the first session) — the
   settings key alone doesn't, so a bare `effortLevel` would be ignored until
   you changed effort manually once.
+
+  The env var also takes precedence over `/effort` and `--effort`, so with any
+  value other than `default` you can't change effort inside a session. With
+  `default`, Opus 5.6 starts at medium, and a level you pick with `/effort` is
+  remembered for that model.
 
 Unlike `claude.permission_mode` (which is only consulted when `settings.json`
 is first staged), these two are **re-applied on every container start** — set
